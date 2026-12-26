@@ -30,7 +30,7 @@ This compiler is one of several independent `atto-source.*` implementations. Its
 
 ## Current status
 
-**Scaffold only.** The `attoc-gcc` stub prints its version and **refuses every compilation request** with exit code 2 and an `ATTO-E-CAPABILITY-UNSUPPORTED` message on stderr, so nothing can mistake it for a working compiler. Built and smoke-tested locally on macOS (Apple clang 21) on 2026-12-25; not yet built in CI.
+**Scaffold only.** The `attoc-gcc` stub prints its version and **refuses every compilation request** with exit code 2 and an `ATTO-E-CAPABILITY-UNSUPPORTED` message on stderr, so nothing can mistake it for a working compiler. Built and smoke-tested locally on macOS on 2026-12-25 with Apple clang 21 + CMake; CI runs the same build and smoke test on Ubuntu (`.github/workflows/ci.yml`).
 
 Capability state lives in [`atto-capabilities.json`](atto-capabilities.json): every feature is `not_executed`, certification `NOT_CERTIFIED`.
 
