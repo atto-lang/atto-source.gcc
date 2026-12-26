@@ -1,0 +1,5 @@
+define pub module hello as
+  pub fnc add(int left, int right) -> int ::
+    return left + right
+  end
+end
