@@ -30,9 +30,35 @@ This compiler is one of several independent `atto-source.*` implementations. Its
 
 ## Current status
 
-**Scaffold only.** The `attoc-gcc` stub prints its version and **refuses every compilation request** with exit code 2 and an `ATTO-E-CAPABILITY-UNSUPPORTED` message on stderr, so nothing can mistake it for a working compiler. Built and smoke-tested locally on macOS on 2026-12-25 with Apple clang 21 + CMake; CI runs the same build and smoke test on Ubuntu (`.github/workflows/ci.yml`).
+**Default build.** The `attoc-gcc` stub prints its version and **refuses every compilation request** with exit code 2 and an `ATTO-E-CAPABILITY-UNSUPPORTED` message on stderr, so nothing can mistake it for a working compiler. Built and smoke-tested locally on macOS on 2026-12-25 with Apple clang 21 + CMake; CI runs the same build and smoke test on Ubuntu (`.github/workflows/ci.yml`).
 
 Capability state lives in [`atto-capabilities.json`](atto-capabilities.json): every feature is `not_executed`, certification `NOT_CERTIFIED`.
+
+## Hosted archive session preview
+
+An explicit Linux x86-64 build accepts only the straight-line archive-session-v1
+profile. The checker from a trusted atto-source.llvm checkout validates source,
+handle ownership and grant arguments at compile time. There is no general
+Atto frontend here. Keep the checker, launcher and host grants out of tenant
+VMs. Use a fresh build tree and absolute paths for LLVM and SOURCE.
+
+```sh
+set -e
+OBJ="$PWD/session.o"
+c++ -std=c++17 -DATTO_SESSION_LIBRARY -I"$LLVM/src/main/cpp" \
+  -c "$LLVM/native-deps/session-check.cpp" -o "$OBJ"
+cmake -S . -B host-build -DATTO_SESSION_OBJECT="$OBJ"
+cmake --build host-build
+ln -s host-build/attoc-gcc driver
+./driver --native-session-v1 regular archive_store session_blocking "$HASH" "$SOURCE" > guest.c
+gcc -std=c11 -O2 -fPIC -c guest.c -o guest.o
+cc guest.o "$LLVM/native-deps/launch.c" -o guest
+```
+
+HASH is the host-approved SHA-256 of the installed archive_store image.
+Use the shared atto-platform-conformance/native-session-v1 harness for the
+worker setup, denial checks and actual SQLite round trips. The compiler
+object is a host tool. The guest links only the C launcher.
 
 ## Build and smoke test
 
