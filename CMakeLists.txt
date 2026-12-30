@@ -10,3 +10,10 @@ else()
 endif()
 add_executable(attoc-gcc src/main.cpp)
 target_compile_definitions(attoc-gcc PRIVATE ATTO_VERSION="0.0.0-scaffold")
+
+# Only trusted hosts supply a checker object. Default and tenant builds omit it.
+set(ATTO_SESSION_OBJECT "" CACHE FILEPATH "Trusted archive-session-v1 checker object")
+if(ATTO_SESSION_OBJECT)
+  target_sources(attoc-gcc PRIVATE "${ATTO_SESSION_OBJECT}")
+  target_compile_definitions(attoc-gcc PRIVATE ATTO_SESSION_V1)
+endif()
