@@ -73,3 +73,30 @@ cmake -S . -B build && cmake --build build && ./tests/smoke.sh build/attoc-gcc
 - M2 the same subset through libgccjit AOT; compare with the C path.
 - M3 ownership drop points, aggregates, actor entry/exit through the C ABI; first guest receipts.
 - M4 continuations and multithreaded scheduler integration; LTO/PGO profiles.
+
+## Locked byte-returning native imports
+
+Use a trusted regular Linux host and the matching atto-source.llvm
+checkout. LLVM, SOURCE and all runtime paths must be absolute. HASH is
+the operator-approved lowercase SHA-256. The compiler checks one import
+and one return of a Bytes call. Never provide this driver to a tenant VM.
+
+```sh
+set -eu
+c++ -std=c++17 -fPIC -DATTO_BUFFER_LIBRARY -I"$LLVM/src/main/cpp" \
+  -c "$LLVM/native-deps/buffer-check.cpp" -o buffer.o
+cmake -S . -B buffer-build -DATTO_BUFFER_OBJECT="$PWD/buffer.o"
+cmake --build buffer-build
+buffer-build/attoc-gcc --native-dep-v1 regular reverse reverse_blocking "$HASH" "$SOURCE" 'bytes->bytes' > guest.c
+gcc -std=c11 -fPIC -c guest.c -o guest.o
+cc guest.o "$LLVM/native-deps/launch.c" -o guest
+./guest regular reverse reverse_blocking "$HASH" "$MANAGER" "$MANIFEST" \
+  "$HELPER" "$STORE" "$LOCK" "$LENGTH" < input.bin > frame.bin
+```
+
+The trusted host supplies the ABI 1.2 lock, a private working directory,
+a deadline and exactly LENGTH bytes through EOF. Require exit zero, then
+one little-endian unsigned 32-bit length of at most 1048576 followed by
+exactly that many bytes. The shared launcher rechecks the grant and
+replaces the guest process with the manager. See
+atto-platform-conformance/native-buffer-v1 for both C and C++ fixtures.
