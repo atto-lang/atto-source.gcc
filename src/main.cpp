@@ -6,7 +6,27 @@
 extern "C" int atto_check_session_v1(int, const char *const *, char *, size_t) noexcept;
 #endif
 
+#if defined(ATTO_BUFFER_V1) && defined(__linux__) && !defined(ATTO_TENANT_ONLY)
+#define HOST_BUFFER
+extern "C" int atto_check_buffer_v1(int, const char *const *) noexcept;
+#endif
+
 int main(int argc, char **argv) {
+#ifdef HOST_BUFFER
+  if (argc > 1 && strcmp(argv[1], "--native-dep-v1") == 0) {
+    if (atto_check_buffer_v1(argc, argv)) {
+      fprintf(stderr, "ATTO-E-BACKEND-BUFFER: rejected native call\n");
+      return 1;
+    }
+    // The checker accepts only canonical identifiers and a lowercase hex digest.
+    int n = printf(
+      "extern int atto_native_launch_buffer(int,char **,const char *,const char *,const char *);\n"
+      "int main(int argc, char **argv) {\n"
+      "  return atto_native_launch_buffer(argc,argv,\"%s\",\"%s\",\"%s\");\n"
+      "}\n", argv[3], argv[4], argv[5]);
+    return n < 0 || fflush(stdout) != 0;
+  }
+#endif
 #ifdef HOST_SESSION
   if (argc > 1 && strcmp(argv[1], "--native-session-v1") == 0) {
     char plan[196];

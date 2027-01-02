@@ -17,3 +17,13 @@ if(ATTO_SESSION_OBJECT)
   target_sources(attoc-gcc PRIVATE "${ATTO_SESSION_OBJECT}")
   target_compile_definitions(attoc-gcc PRIVATE ATTO_SESSION_V1)
 endif()
+
+# The buffer profile is independent of archive handles and off by default.
+set(ATTO_BUFFER_OBJECT "" CACHE FILEPATH "Trusted bytes->bytes checker object")
+if(ATTO_BUFFER_OBJECT)
+  if(NOT IS_ABSOLUTE "${ATTO_BUFFER_OBJECT}")
+    message(FATAL_ERROR "ATTO_BUFFER_OBJECT requires an absolute path")
+  endif()
+  target_sources(attoc-gcc PRIVATE "${ATTO_BUFFER_OBJECT}")
+  target_compile_definitions(attoc-gcc PRIVATE ATTO_BUFFER_V1)
+endif()
